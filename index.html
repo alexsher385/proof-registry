@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proof Registry</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">PR</span>
+      <div>
+        <strong>Proof Registry</strong>
+        <span>проверка актуальности документов и событий</span>
+      </div>
+    </div>
+    <nav class="topnav" aria-label="Разделы">
+      <a href="#create">Простая фиксация</a>
+      <a href="#agreement">Договор</a>
+      <a href="#registry">Реестр</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Tamper-evident registry</p>
+        <h1>Документ можно изменить. След доказательства — нет.</h1>
+        <p>
+          Черновой прототип сервиса, который фиксирует хеш файла или события,
+          показывает статус записи и помогает понять, является ли версия актуальной.
+        </p>
+      </div>
+      <div class="status-strip" aria-label="Ключевые проверки">
+        <div>
+          <span>SHA-256</span>
+          <strong>целостность</strong>
+        </div>
+        <div>
+          <span>Proof ID</span>
+          <strong>фиксация</strong>
+        </div>
+        <div>
+          <span>Status</span>
+          <strong>актуальность</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel" id="create">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Вариант 1</p>
+            <h2>Зафиксировать документ сразу</h2>
+          </div>
+          <span class="pill">как раньше</span>
+        </div>
+
+        <form id="recordForm" class="form">
+          <label>
+            Название
+            <input id="recordTitle" type="text" placeholder="Например: Договор поставки v1" required>
+          </label>
+
+          <label>
+            Владелец
+            <input id="recordOwner" type="text" placeholder="Компания, автор или организация" required>
+          </label>
+
+          <div class="grid-2">
+            <label>
+              Тип записи
+              <select id="recordType">
+                <option value="document">Документ</option>
+                <option value="contract">Договор</option>
+                <option value="certificate">Сертификат</option>
+                <option value="event">Событие</option>
+                <option value="media">Медиафайл</option>
+              </select>
+            </label>
+
+            <label>
+              Срок действия
+              <input id="recordExpires" type="date">
+            </label>
+          </div>
+
+          <label>
+            Файл
+            <input id="recordFile" type="file" required>
+          </label>
+
+          <label>
+            Описание или контекст
+            <textarea id="recordNote" rows="4" placeholder="Что именно подтверждает эта запись"></textarea>
+          </label>
+
+          <button class="primary" type="submit">Создать proof-запись</button>
+        </form>
+      </div>
+
+      <div class="panel" id="verify">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Проверка</p>
+            <h2>Проверить файл</h2>
+          </div>
+          <span class="pill neutral">по хешу</span>
+        </div>
+
+        <div class="form">
+          <label>
+            Файл для проверки
+            <input id="verifyFile" type="file">
+          </label>
+          <button class="secondary" id="verifyButton" type="button">Проверить совпадение</button>
+
+          <div class="divider"></div>
+
+          <label>
+            Proof ID или SHA-256
+            <input id="searchQuery" type="text" placeholder="rec_..., draft_... или полный хеш">
+          </label>
+          <button class="ghost" id="searchButton" type="button">Найти публичную запись</button>
+        </div>
+
+        <div id="verifyResult" class="result empty">
+          Загрузите файл, и сервис сравнит его SHA-256 с записями в реестре.
+        </div>
+      </div>
+    </section>
+
+    <section class="registry-section agreement-section" id="agreement">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Вариант 2</p>
+          <h2>Договор с двумя подписями</h2>
+        </div>
+        <span class="pill">anchor после 2/2</span>
+      </div>
+
+      <form id="agreementForm" class="form wide-form">
+        <label>
+          Название договора
+          <input id="agreementTitle" type="text" placeholder="Например: Договор поставки v1" required>
+        </label>
+
+        <div class="grid-2">
+          <label>
+            Сторона A
+            <input id="partyA" type="text" placeholder="Acme LLC" required>
+          </label>
+          <label>
+            Сторона B
+            <input id="partyB" type="text" placeholder="Client Ltd" required>
+          </label>
+        </div>
+
+        <label>
+          Финальный файл договора
+          <input id="agreementFile" type="file" required>
+        </label>
+
+        <label>
+          Контекст
+          <textarea id="agreementNote" rows="4" placeholder="Что стороны подтверждают этим договором"></textarea>
+        </label>
+
+        <button class="primary" type="submit">Создать ожидание подписей</button>
+      </form>
+    </section>
+
+    <section class="registry-section" id="pending">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">До фиксации</p>
+          <h2>Ожидают подписи</h2>
+        </div>
+        <span class="hint">Подписи в демо имитируются кнопками</span>
+      </div>
+
+      <div id="pendingList" class="records"></div>
+    </section>
+
+    <section class="registry-section how-section" id="how">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Логика сервиса</p>
+          <h2>Принцип работы</h2>
+        </div>
+        <span class="pill neutral">приватность по умолчанию</span>
+      </div>
+
+      <div class="how-grid">
+        <article>
+          <strong>Публично</strong>
+          <p>Видны Proof ID, статус, дата, тип записи, SHA-256 и anchor. Стороны договора и сам файл не раскрываются.</p>
+        </article>
+        <article>
+          <strong>С файлом</strong>
+          <p>Проверяющий загружает свой файл. Сайт считает хеш и отвечает: совпадает, устарел, ожидает подписи или не найден.</p>
+        </article>
+        <article>
+          <strong>На подписание</strong>
+          <p>Обе стороны могут подписывать через приглашение. Аккаунты полезны, но в MVP достаточно ссылки и подтверждения.</p>
+        </article>
+        <article>
+          <strong>От подделок</strong>
+          <p>Если изменить договор хотя бы минимально, SHA-256 станет другим, и файл не совпадет с финальной записью.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="registry-section" id="registry">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Публичный слой</p>
+          <h2>Финальный реестр записей</h2>
+        </div>
+        <button id="clearRegistry" class="ghost" type="button">Очистить демо</button>
+      </div>
+
+      <div id="registryList" class="records"></div>
+    </section>
+  </main>
+
+  <template id="pendingTemplate">
+    <article class="record pending-record">
+      <div class="record-main">
+        <div>
+          <div class="record-title"></div>
+          <div class="record-meta"></div>
+        </div>
+        <span class="status pending">pending</span>
+      </div>
+
+      <div class="approval-line">
+        <div class="approval-step party-a-step">
+          <span class="check-dot"></span>
+          <strong class="party-a-name"></strong>
+          <small></small>
+        </div>
+        <div class="approval-step party-b-step">
+          <span class="check-dot"></span>
+          <strong class="party-b-name"></strong>
+          <small></small>
+        </div>
+      </div>
+
+      <dl>
+        <div>
+          <dt>Draft ID</dt>
+          <dd class="draft-id"></dd>
+        </div>
+        <div>
+          <dt>SHA-256</dt>
+          <dd class="hash"></dd>
+        </div>
+        <div>
+          <dt>Правило</dt>
+          <dd>anchor после 2/2</dd>
+        </div>
+      </dl>
+
+      <p class="note"></p>
+      <div class="record-actions">
+        <button class="small sign-a" type="button"></button>
+        <button class="small sign-b" type="button"></button>
+        <button class="small reject" type="button">Отклонить</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="recordTemplate">
+    <article class="record">
+      <div class="record-main">
+        <div>
+          <div class="record-title"></div>
+          <div class="record-meta"></div>
+        </div>
+        <span class="status"></span>
+      </div>
+      <dl>
+        <div>
+          <dt>Proof ID</dt>
+          <dd class="record-id"></dd>
+        </div>
+        <div>
+          <dt>SHA-256</dt>
+          <dd class="hash"></dd>
+        </div>
+        <div>
+          <dt>Anchor</dt>
+          <dd class="anchor"></dd>
+        </div>
+      </dl>
+      <p class="note"></p>
+      <div class="signature-summary"></div>
+      <div class="record-actions">
+        <button class="small mark-active" type="button">Active</button>
+        <button class="small mark-superseded" type="button">Superseded</button>
+        <button class="small mark-revoked" type="button">Revoked</button>
+        <button class="small export-proof" type="button">Proof JSON</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
