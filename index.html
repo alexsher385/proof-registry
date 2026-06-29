@@ -20,6 +20,11 @@
       <a href="#agreement">Договор</a>
       <a href="#registry">Реестр</a>
     </nav>
+    <div class="auth-widget" id="authWidget">
+      <span id="authStatus">Гость</span>
+      <button id="loginGoogle" class="ghost compact" type="button">Войти через Google</button>
+      <button id="logoutButton" class="ghost compact hidden" type="button">Выйти</button>
+    </div>
   </header>
 
   <main>
@@ -256,7 +261,7 @@
         </div>
         <div>
           <dt>SHA-256</dt>
-          <dd class="hash"></dd>
+          <dd><code class="hash"></code><button class="copy-hash" type="button">Копировать</button></dd>
         </div>
         <div>
           <dt>Правило</dt>
@@ -289,7 +294,7 @@
         </div>
         <div>
           <dt>SHA-256</dt>
-          <dd class="hash"></dd>
+          <dd><code class="hash"></code><button class="copy-hash" type="button">Копировать</button></dd>
         </div>
         <div>
           <dt>Anchor</dt>
@@ -307,6 +312,7 @@
     </article>
   </template>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>

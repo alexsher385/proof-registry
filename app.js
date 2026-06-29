@@ -1,8 +1,13 @@
 const RECORDS_KEY = "proof-registry.records.v2";
 const AGREEMENTS_KEY = "proof-registry.agreements.v1";
+const SUPABASE_URL = "https://srwrotrzfmawrodxqpsw.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_w4v4UtyiPrd0ya3UBl3Jig_8A1S8r7U";
 
 const recordForm = document.querySelector("#recordForm");
 const agreementForm = document.querySelector("#agreementForm");
+const authStatus = document.querySelector("#authStatus");
+const loginGoogle = document.querySelector("#loginGoogle");
+const logoutButton = document.querySelector("#logoutButton");
 const verifyFile = document.querySelector("#verifyFile");
 const verifyButton = document.querySelector("#verifyButton");
 const verifyResult = document.querySelector("#verifyResult");
@@ -13,6 +18,57 @@ const registryList = document.querySelector("#registryList");
 const pendingTemplate = document.querySelector("#pendingTemplate");
 const recordTemplate = document.querySelector("#recordTemplate");
 const clearRegistry = document.querySelector("#clearRegistry");
+const supabaseClient = window.supabase?.createClient
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  : null;
+
+async function refreshAuthState() {
+  if (!supabaseClient) {
+    authStatus.textContent = "Auth недоступен";
+    loginGoogle.disabled = true;
+    return;
+  }
+
+  const { data } = await supabaseClient.auth.getSession();
+  const user = data.session?.user;
+
+  if (!user) {
+    authStatus.textContent = "Гость";
+    loginGoogle.classList.remove("hidden");
+    logoutButton.classList.add("hidden");
+    return;
+  }
+
+  authStatus.textContent = user.email || user.user_metadata?.name || "Вошел";
+  loginGoogle.classList.add("hidden");
+  logoutButton.classList.remove("hidden");
+}
+
+async function signInWithGoogle() {
+  if (!supabaseClient) return;
+
+  await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.href.split("#")[0]
+    }
+  });
+}
+
+async function signOut() {
+  if (!supabaseClient) return;
+  await supabaseClient.auth.signOut();
+  await refreshAuthState();
+}
+
+loginGoogle.addEventListener("click", signInWithGoogle);
+logoutButton.addEventListener("click", signOut);
+
+if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange(() => {
+    refreshAuthState();
+  });
+}
 
 function loadItems(key) {
   try {
@@ -127,6 +183,24 @@ function shortHash(value, length = 14) {
   return `${value.slice(0, length)}...${value.slice(-8)}`;
 }
 
+function hashCopyButton(hash) {
+  return `<button class="copy-inline" type="button" data-copy="${hash}">Копировать хеш</button>`;
+}
+
+async function copyText(value, button) {
+  try {
+    await navigator.clipboard.writeText(value);
+    if (!button) return;
+    const original = button.textContent;
+    button.textContent = "Скопировано";
+    window.setTimeout(() => {
+      button.textContent = original;
+    }, 1400);
+  } catch {
+    if (button) button.textContent = "Не скопировано";
+  }
+}
+
 function makeId(prefix = "rec") {
   const uuid = window.crypto?.randomUUID
     ? window.crypto.randomUUID()
@@ -224,7 +298,10 @@ function renderPending() {
     node.querySelector(".record-meta").textContent =
       `${partyA.name} + ${partyB.name} · создано ${formatDate(agreement.createdAt)}`;
     node.querySelector(".draft-id").textContent = agreement.id;
-    node.querySelector(".hash").textContent = shortHash(agreement.hash, 24);
+    node.querySelector(".hash").textContent = agreement.hash;
+    node.querySelector(".copy-hash").addEventListener("click", (event) => {
+      copyText(agreement.hash, event.currentTarget);
+    });
     node.querySelector(".note").textContent = agreement.note || "Контекст не добавлен.";
 
     fillApproval(node.querySelector(".party-a-step"), partyA);
@@ -331,7 +408,10 @@ function renderRecords() {
     node.querySelector(".status").textContent = statusLabel(effectiveStatus);
     node.querySelector(".status").classList.add(statusClass);
     node.querySelector(".record-id").textContent = record.id;
-    node.querySelector(".hash").textContent = shortHash(record.hash, 24);
+    node.querySelector(".hash").textContent = record.hash;
+    node.querySelector(".copy-hash").addEventListener("click", (event) => {
+      copyText(record.hash, event.currentTarget);
+    });
     node.querySelector(".anchor").textContent = record.anchor;
     node.querySelector(".note").textContent = record.note || "Описание не добавлено.";
     node.querySelector(".signature-summary").innerHTML = renderApprovalSummary(record);
@@ -397,6 +477,12 @@ function setResult(kind, html) {
   verifyResult.innerHTML = html;
 }
 
+verifyResult.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-copy]");
+  if (!button) return;
+  copyText(button.dataset.copy, button);
+});
+
 function normalizeQuery(value) {
   return value.trim().toLowerCase().replace(/^sha256:/, "");
 }
@@ -415,6 +501,7 @@ function publicRecordHtml(record) {
     Зафиксировано: <strong>${formatDate(record.createdAt)}</strong><br>
     Proof ID: <code>${record.id}</code><br>
     SHA-256: <code>${record.hash}</code><br>
+    ${hashCopyButton(record.hash)}<br>
     Anchor: <code>${record.anchor}</code>
   `;
 }
@@ -430,6 +517,7 @@ function publicPendingHtml(agreement) {
     Создано: <strong>${formatDate(agreement.createdAt)}</strong><br>
     Draft ID: <code>${agreement.id}</code><br>
     SHA-256: <code>${agreement.hash}</code><br>
+    ${hashCopyButton(agreement.hash)}<br>
     Anchor: <strong>еще не создан</strong>
   `;
 }
@@ -476,7 +564,13 @@ recordForm.addEventListener("submit", async (event) => {
   saveRecords(records);
   recordForm.reset();
   renderAll();
-  setResult("success", `Запись создана сразу: <strong>${record.id}</strong><br>Хеш: <code>${shortHash(hash, 32)}</code><br>Anchor: <code>${record.anchor}</code>`);
+  setResult("success", `
+    Запись создана сразу: <strong>${record.id}</strong><br>
+    Полный SHA-256 хеш:<br>
+    <code>${hash}</code><br>
+    ${hashCopyButton(hash)}<br>
+    Anchor: <code>${record.anchor}</code>
+  `);
 });
 
 agreementForm.addEventListener("submit", async (event) => {
@@ -507,7 +601,13 @@ agreementForm.addEventListener("submit", async (event) => {
   saveAgreements(agreements);
   agreementForm.reset();
   renderAll();
-  setResult("warning", `Договор ожидает подписи 2/2. Пока anchor не создан.<br>Draft ID: <code>${agreement.id}</code><br>Хеш: <code>${shortHash(hash, 32)}</code>`);
+  setResult("warning", `
+    Договор ожидает подписи 2/2. Пока anchor не создан.<br>
+    Draft ID: <code>${agreement.id}</code><br>
+    Полный SHA-256 хеш:<br>
+    <code>${hash}</code><br>
+    ${hashCopyButton(hash)}
+  `);
 });
 
 verifyButton.addEventListener("click", async () => {
@@ -527,7 +627,7 @@ verifyButton.addEventListener("click", async () => {
       return;
     }
 
-    setResult("error", `Совпадений нет.<br>SHA-256 проверенного файла: <code>${shortHash(hash, 32)}</code>`);
+    setResult("error", `Совпадений нет.<br>SHA-256 проверенного файла:<br><code>${hash}</code><br>${hashCopyButton(hash)}`);
     return;
   }
 
@@ -582,4 +682,5 @@ function renderAll() {
   renderRecords();
 }
 
+refreshAuthState();
 renderAll();

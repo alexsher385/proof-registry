@@ -88,6 +88,7 @@ dt,
 .topnav {
   display: flex;
   gap: 6px;
+  margin-left: auto;
 }
 
 .topnav a {
@@ -99,6 +100,23 @@ dt,
 
 .topnav a:hover {
   background: rgba(24, 32, 29, 0.07);
+}
+
+.auth-widget {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  min-width: 0;
+}
+
+.auth-widget span {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 main {
@@ -301,10 +319,34 @@ button {
   color: var(--ink);
 }
 
+.compact {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 0.84rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
 .small {
   min-height: 34px;
   padding: 0 10px;
   font-size: 0.82rem;
+}
+
+.copy-hash,
+.copy-inline {
+  min-height: 30px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
+.copy-inline {
+  margin-bottom: 4px;
 }
 
 .result {
@@ -314,6 +356,13 @@ button {
   padding: 16px;
   background: #fbfcfb;
   line-height: 1.55;
+}
+
+code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: Consolas, SFMono-Regular, ui-monospace, monospace;
 }
 
 .result.success {
@@ -524,6 +573,11 @@ dd {
   .topnav {
     width: 100%;
     overflow-x: auto;
+  }
+
+  .auth-widget {
+    width: 100%;
+    flex-wrap: wrap;
   }
 
   .hero,
